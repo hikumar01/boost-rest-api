@@ -55,6 +55,13 @@ std::vector<Diff> LongestCommonSubsequence::stringDiffutil(const std::vector<std
             --j;
         }
     }
+    // Whatever is left at the start of either text has no counterpart.
+    while (i > 0) {
+        diffs.emplace_back(Operation::DELETE, words1[--i]);
+    }
+    while (j > 0) {
+        diffs.emplace_back(Operation::INSERT, words2[--j]);
+    }
 
     reverse(diffs.begin(), diffs.end());
     return diffs;
