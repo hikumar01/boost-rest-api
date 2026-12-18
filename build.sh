@@ -1,28 +1,27 @@
 #!/bin/bash
-set -o verbose # echo on
+# Build Boost (first run only) and the server in Debug mode, then start it.
+set -euo pipefail
+cd "$(dirname "$0")"
 
-killall rest_api
-rm rest_api
-mkdir boost cmake_cache
+BOOST_VERSION=1.93.0
+BOOST_TARBALL="boost-${BOOST_VERSION}-b2-nodocs.tar.gz"
+BOOST_DIR="$PWD/boost/boost-${BOOST_VERSION}"
 
-if [ ! -d boost/boost-1.93.0 ]; then
-    if [ ! -f boost-1.93.0-b2-nodocs.tar.gz ]; then
-        wget -c --progress=bar:force https://github.com/boostorg/boost/releases/download/boost-1.93.0/boost-1.93.0-b2-nodocs.tar.gz
+killall rest_api 2>/dev/null || true
+rm -f rest_api
+mkdir -p boost
+
+if [ ! -d "${BOOST_DIR}/stage/lib/cmake/Boost-${BOOST_VERSION}" ]; then
+    if [ ! -f "${BOOST_TARBALL}" ]; then
+        curl -fL --progress-bar -o "${BOOST_TARBALL}" \
+            "https://github.com/boostorg/boost/releases/download/boost-${BOOST_VERSION}/${BOOST_TARBALL}"
     fi
-
-    tar -xzf boost-1.93.0-b2-nodocs.tar.gz -C boost
-    cd boost/boost-1.93.0
-    ./bootstrap.sh
-    ./b2 link=static --with-json
-    cd ../..
+    tar -xzf "${BOOST_TARBALL}" -C boost
+    (cd "${BOOST_DIR}" && ./bootstrap.sh && ./b2 link=static --with-json)
 fi
 
-cd cmake_cache
-cmake -DBOOST_ROOT=../boost/boost-1.93.0/stage -DCMAKE_BUILD_TYPE=Debug ..
-cmake --build . --verbose
-# rm -rf cmake_cache/*; cd cmake_cache && cmake -DBOOST_ROOT=../boost/boost_1_86_0/stage -G Xcode .. && cd ..
+cmake -S . -B cmake_cache -DBOOST_ROOT="${BOOST_DIR}/stage" -DCMAKE_BUILD_TYPE=Debug
+cmake --build cmake_cache --parallel
+# Xcode project instead: cmake -S . -B cmake_cache -DBOOST_ROOT="${BOOST_DIR}/stage" -G Xcode
 
-cd ..
 ./rest_api
-
-set +o verbose # echo off
