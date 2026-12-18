@@ -68,6 +68,10 @@ int main(int argc, char* argv[]) {
             boost::json::object body_obj;
             body_obj["result"] = responseArray;
             res.body() = boost::json::serialize(body_obj);
+        } catch (const std::length_error& e) {
+            res.result(boost::beast::http::status::payload_too_large);
+            res.set(boost::beast::http::field::content_type, "application/json");
+            res.body() = R"({"message": "Input too large to compare", "status": "error"})";
         } catch (const std::exception& e) {
             bad_request();
         }

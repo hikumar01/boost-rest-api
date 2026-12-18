@@ -3,6 +3,7 @@
 #include <algorithm>
 #include <iostream>
 #include <regex>
+#include <stdexcept>
 
 std::vector<std::string> LongestCommonSubsequence::splitWords(const std::string& str) {
     std::vector<std::string> result;
@@ -26,6 +27,9 @@ std::vector<Diff> LongestCommonSubsequence::stringDiff(const std::string& str1, 
 }
 
 std::vector<Diff> LongestCommonSubsequence::stringDiffutil(const std::vector<std::string>& words1, const std::vector<std::string>& words2) {
+    if ((words1.size() + 1) * (words2.size() + 1) > max_table_cells) {
+        throw std::length_error("input too large to compare");
+    }
     int m = words1.size();
     int n = words2.size();
     std::vector<std::vector<int>> dp(m + 1, std::vector<int>(n + 1, 0));
