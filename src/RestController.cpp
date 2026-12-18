@@ -48,11 +48,21 @@ void RestController::handle_request(const BoostRequest& req, BoostResponse& res)
     
     const auto& methodIter = routes.find(req.method());
     Method req_method = methodIter != routes.end() ? methodIter->first : Method::unknown;
-    std::string target = req.target();
+    // Route on the path only: drop any query string or fragment.
+    std::string target(req.target());
+    target = target.substr(0, target.find_first_of("?#"));
     std::cout << "Request: " << req.method() << " " << req.target() << std::endl;
 
     if (req_method == Method::get && target.compare("/") == 0)
         target = defaultTarget;
+
+    // Static files are read from ./ui, so never let the path climb out of it.
+    if (target.empty() || target.front() != '/' || target.find("..") != std::string::npos ||
+        target.find('\\') != std::string::npos) {
+        res.result(boost::beast::http::status::bad_request);
+        res.prepare_payload();
+        return;
+    }
     const std::string mime_type = get_mime_type(target);
     const static std::string ui_prefix = "./ui";
 
@@ -121,8 +131,11 @@ std::string RestController::get_mime_type(const std::string& path) {
         {".svgz", "image/svg+xml"}
     };
     
+    // Only look for an extension in the last path segment ("/a.b/c" has none).
     const auto extension_index = path.rfind('.');
-    if (extension_index == std::string::npos) {
+    const auto slash_index = path.rfind('/');
+    if (extension_index == std::string::npos ||
+        (slash_index != std::string::npos && extension_index < slash_index)) {
         return "application/octet-stream";
     }
     const auto& extension = path.substr(extension_index);
