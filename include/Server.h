@@ -10,4 +10,5 @@ private:
     void do_accept();
 
     boost::asio::ip::tcp::acceptor acceptor;
+    boost::asio::steady_timer retry_timer;
 };

@@ -1,7 +1,10 @@
 #include "Server.h"
 #include "Session.h"
 
-Server::Server(boost::asio::io_context& ioc, boost::asio::ip::tcp::endpoint endpoint) : acceptor(ioc) {
+#include <chrono>
+#include <iostream>
+
+Server::Server(boost::asio::io_context& ioc, boost::asio::ip::tcp::endpoint endpoint) : acceptor(ioc), retry_timer(ioc) {
     boost::system::error_code ec;
     if (acceptor.open(endpoint.protocol(), ec); ec) {
         throw std::runtime_error("Open error: " + ec.message());
@@ -21,12 +24,17 @@ Server::Server(boost::asio::io_context& ioc, boost::asio::ip::tcp::endpoint endp
 void Server::do_accept() {
     acceptor.async_accept(
         [this](boost::beast::error_code ec, boost::asio::ip::tcp::socket socket) {
-            if (ec) {
-                do_accept(); // Retry accepting
-                throw std::runtime_error("Accept error: " + ec.message());
-            } else {
-                std::make_shared<Session>(std::move(socket))->run();
-                do_accept(); // Continue accepting new connections
+            if (ec == boost::asio::error::operation_aborted) {
+                return; // Acceptor closed: stop accepting.
             }
+            if (ec) {
+                // Usually transient (e.g. out of file descriptors): log, back off briefly, keep serving.
+                std::cerr << "Accept error: " << ec.message() << std::endl;
+                retry_timer.expires_after(std::chrono::milliseconds(100));
+                retry_timer.async_wait([this](boost::beast::error_code) { do_accept(); });
+                return;
+            }
+            std::make_shared<Session>(std::move(socket))->run();
+            do_accept(); // Continue accepting new connections
         });
 }
