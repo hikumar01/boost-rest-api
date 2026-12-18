@@ -19,7 +19,7 @@ This project is a simple HTTP program built using Boost.Beast and Boost.Asio lib
 7. [Benchmarking](#benchmarking)
 
 ## Prerequisites
-- C++17 compatible compiler
+- C++20 compatible compiler (GCC 10+, Clang 10+, Apple Clang 12+)
 - CMake `3.28` or higher
 - wget
 - Docker (optional, for containerized deployment)
