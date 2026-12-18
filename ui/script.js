@@ -1,35 +1,26 @@
-document.addEventListener('load', function() {
+// The button shows a live clock until a name is submitted; clicking it clears the name.
+let username = '';
+
+function renderUsernameBtn() {
     const usernameBtn = document.getElementById('usernameBtn');
-
-    const observer = new MutationObserver(function(mutationsList) {
-        for (let mutation of mutationsList) {
-            if (mutation.type === 'childList') {
-                updateButtonVisibility();
-            }
-        }
-    });
-    observer.observe(usernameBtn, { childList: true });
-
-    updateButtonVisibility();
-
-    setInterval(() => {
-        usernameBtn.innerText = 'Time: ' +  new Date().toLocaleTimeString();
-    }, 1000);
-});
-
-function updateButtonVisibility() {
-    const usernameBtn = document.getElementById('usernameBtn');
-    usernameBtn.style.display = usernameBtn.textContent.trim().toLowerCase() === ''? 'none' : 'inline';
+    usernameBtn.textContent = username || 'Time: ' + new Date().toLocaleTimeString();
+    usernameBtn.title = username ? 'Click to clear your name' : 'Current time';
 }
+
+document.addEventListener('DOMContentLoaded', function() {
+    renderUsernameBtn();
+    setInterval(renderUsernameBtn, 1000);
+});
 
 function handleSubmit(event) {
     event.preventDefault();
-    const name = document.getElementById('name').value;
-    document.getElementById('usernameBtn').innerText = name;
+    username = document.getElementById('name').value.trim();
+    renderUsernameBtn();
 }
 
 function usernameBtnClicked(event) {
-    document.getElementById('usernameBtn').innerText = '';
+    username = '';
+    renderUsernameBtn();
 }
 
 function fetchData(event) {
