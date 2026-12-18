@@ -36,12 +36,12 @@ RUN strip ${APP_DIR}/rest_api
 # Stage 3: Runtime
 FROM alpine:${ALPINE_VERSION}
 ARG APP_DIR=/app
-RUN apk add --no-cache libstdc++ && \
-    apk cache clean
-COPY --from=app-builder /usr/local/lib /usr/local/lib
+# Boost is linked statically; only the C++ runtime is needed.
+RUN apk add --no-cache libstdc++
 COPY --from=app-builder ${APP_DIR}/rest_api ${APP_DIR}/rest_api
 COPY --from=app-builder ${APP_DIR}/ui ${APP_DIR}/ui
 WORKDIR ${APP_DIR}
+USER nobody
 
 # Running the server
 # The port should be the same as the one in the code
