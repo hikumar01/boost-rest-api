@@ -1,5 +1,5 @@
-# Rest API
-This project is a simple HTTP program built using Boost.Beast and Boost.Asio libraries. It demonstrates handling HTTP requests and responses in a modern C++ environment.
+# Boost REST API
+A small C++20 REST server built on Boost.Beast and Boost.Asio. It serves a browser page for comparing two texts and a word-level diff API (`POST /compare`, longest common subsequence), and demonstrates handling HTTP requests and responses in modern C++.
 
 ## Table of Contents
 1. [Prerequisites](#prerequisites)
