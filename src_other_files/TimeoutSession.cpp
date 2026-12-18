@@ -66,7 +66,7 @@ using tcp = net::ip::tcp;
 class session : public std::enable_shared_from_this<session> {
 public:
     session(tcp::socket socket)
-        : socket_(std::move(socket)), timer_(socket_.get_executor().context()) {}
+        : socket_(std::move(socket)), timer_(socket_.get_executor()) {}
 
     void run() {
         start_timeout();  // Start the timeout timer
@@ -204,7 +204,7 @@ int main() {
         net::io_context ioc{1};
         tcp::endpoint endpoint{tcp::v4(), static_cast<unsigned short>(port)};
 
-        std::make_shared<server>(ioc, endpoint);
+        auto srv = std::make_shared<server>(ioc, endpoint); // must outlive ioc.run()
 
         std::cout << "Server running on http://localhost:" << port << std::endl;
         ioc.run();

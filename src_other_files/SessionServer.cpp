@@ -86,7 +86,7 @@ void handle_request(const http::request<http::string_body>& req, http::response<
     std::string session_id;
 
     // Check if the request contains a session cookie
-    if (req.has(http::field::cookie)) {
+    if (req.find(http::field::cookie) != req.end()) {
         std::string cookie_header = req[http::field::cookie];
         std::size_t session_pos = cookie_header.find("session_id=");
         if (session_pos != std::string::npos) {
@@ -233,7 +233,7 @@ int main() {
         net::io_context ioc{1};
         tcp::endpoint endpoint{tcp::v4(), static_cast<unsigned short>(port)};
 
-        std::make_shared<server>(ioc, endpoint);
+        auto srv = std::make_shared<server>(ioc, endpoint); // must outlive ioc.run()
 
         std::cout << "Server running on http://localhost:" << port << std::endl;
 

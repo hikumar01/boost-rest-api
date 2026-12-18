@@ -64,7 +64,7 @@ void log(const std::string& message) {
 // HTTP Request Handler
 void handleRequest(const http::request<http::string_body>& req, http::response<http::string_body>& res, SessionManager& sessionManager) {
     // Logging request
-    log("Handling request: " + req.target().to_string());
+    log("Handling request: " + std::string(req.target()));
 
     std::string sessionId = req[http::field::cookie];
     if (!sessionId.empty() && sessionManager.isSessionValid(sessionId)) {
@@ -204,7 +204,7 @@ private:
 
 int main() {
     try {
-        net::io_context ioc{std::thread::hardware_concurrency()}; // Use multiple threads
+        net::io_context ioc{static_cast<int>(std::thread::hardware_concurrency())}; // Use multiple threads
 
         tcp::endpoint endpoint{tcp::v4(), static_cast<unsigned short>(8080)};
         Server server(ioc, endpoint);

@@ -64,7 +64,7 @@ std::string parse_session_id(const http::request<http::string_body>& req) {
     std::string session_id;
 
     if (!cookie_header.empty()) {
-        std::string cookies = cookie_header.to_string();
+        std::string cookies(cookie_header);
         size_t pos = cookies.find("session_id=");
         if (pos != std::string::npos) {
             session_id = cookies.substr(pos + 11); // Skip "session_id="
@@ -209,7 +209,7 @@ int main() {
         net::io_context ioc{1};
         tcp::endpoint endpoint{tcp::v4(), static_cast<unsigned short>(port)};
 
-        std::make_shared<server>(ioc, endpoint);
+        auto srv = std::make_shared<server>(ioc, endpoint); // must outlive ioc.run()
 
         std::cout << "Server running on http://localhost:" << port << std::endl;
         ioc.run();

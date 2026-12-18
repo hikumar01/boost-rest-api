@@ -1,7 +1,6 @@
 #include <boost/asio.hpp>
 #include <boost/beast.hpp>
 #include <boost/json.hpp>
-#include <boost/filesystem.hpp>
 #include <iostream>
 #include <memory>
 #include <string>
@@ -21,7 +20,7 @@ namespace http = beast::http;
 namespace net = boost::asio;
 namespace json = boost::json;
 using tcp = boost::asio::ip::tcp;
-using clock = std::chrono::steady_clock;
+using Clock = std::chrono::steady_clock; // 'clock' would clash with ::clock() from <ctime>
 
 // Session Management with Persistent Storage
 class SessionManager {
@@ -31,7 +30,7 @@ public:
         loadSessions();
     }
 
-    void addSession(const std::string& sessionId, clock::time_point expiration) {
+    void addSession(const std::string& sessionId, Clock::time_point expiration) {
         std::lock_guard<std::mutex> lock(mutex_);
         sessions_[sessionId] = expiration;
         saveSessions();
@@ -40,7 +39,7 @@ public:
     bool isSessionValid(const std::string& sessionId) {
         std::lock_guard<std::mutex> lock(mutex_);
         auto it = sessions_.find(sessionId);
-        if (it != sessions_.end() && it->second > clock::now()) {
+        if (it != sessions_.end() && it->second > Clock::now()) {
             return true;
         }
         return false;
@@ -48,7 +47,7 @@ public:
 
     void cleanupExpiredSessions() {
         std::lock_guard<std::mutex> lock(mutex_);
-        auto now = clock::now();
+        auto now = Clock::now();
         for (auto it = sessions_.begin(); it != sessions_.end(); ) {
             if (it->second <= now) {
                 it = sessions_.erase(it); // Remove expired session
@@ -60,7 +59,7 @@ public:
     }
 
 private:
-    std::unordered_map<std::string, clock::time_point> sessions_;
+    std::unordered_map<std::string, Clock::time_point> sessions_;
     std::mutex mutex_;
     std::string storageFile_;
 
@@ -73,7 +72,7 @@ private:
                 std::string sessionId;
                 std::chrono::milliseconds::rep expiration;
                 if (iss >> sessionId >> expiration) {
-                    sessions_[sessionId] = clock::time_point(clock::duration(expiration));
+                    sessions_[sessionId] = Clock::time_point(Clock::duration(expiration));
                 }
             }
         }
@@ -104,7 +103,7 @@ void log(const std::string& message) {
 // HTTP Request Handler
 void handleRequest(const http::request<http::string_body>& req, http::response<http::string_body>& res, SessionManager& sessionManager) {
     // Logging request
-    log("Handling request: " + req.target().to_string());
+    log("Handling request: " + std::string(req.target()));
 
     std::string sessionId = req[http::field::cookie];
     if (!sessionId.empty() && sessionManager.isSessionValid(sessionId)) {
@@ -263,7 +262,7 @@ int main() {
     try {
         initLogging(); // Initialize logging
 
-        net::io_context ioc{std::thread::hardware_concurrency()}; // Use multiple threads
+        net::io_context ioc{static_cast<int>(std::thread::hardware_concurrency())}; // Use multiple threads
 
         SessionManager sessionManager("sessions.txt"); // Persistent storage file
         tcp::endpoint endpoint{tcp::v4(), static_cast<unsigned short>(8080)};
