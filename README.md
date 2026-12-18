@@ -6,27 +6,28 @@ This project is a simple HTTP program built using Boost.Beast and Boost.Asio lib
 2. [Building the Project](#building-the-project)
     - [Using CMake](#using-cmake)
     - [Using Docker](#using-docker)
-3. [Testing the API's](#testing-the-apis)
+3. [API Endpoints](#api-endpoints)
+4. [Testing the API's](#testing-the-apis)
     - [Quick - Testing the API's](#quick---testing-the-apis)
-4. [Docker Commands](#docker-commands)
-5. [Boost Library](#boost-library)
+5. [Docker Commands](#docker-commands)
+6. [Boost Library](#boost-library)
     - [Linking Directory](#linking-directory)
-6. [Using the Docker Image](#using-the-docker-image)
+7. [Using the Docker Image](#using-the-docker-image)
     - [Create a Custom Local Docker Image](#create-a-custom-local-docker-image)
     - [Export the Image](#export-the-image)
     - [Transfer or Copy the Exported Image](#transfer-or-copy-the-exported-image)
     - [Consume a Custom Local Docker Image](#consume-a-custom-local-docker-image)
-7. [Benchmarking](#benchmarking)
+8. [Benchmarking](#benchmarking)
 
 ## Prerequisites
 - C++20 compatible compiler (GCC 10+, Clang 10+, Apple Clang 12+)
 - CMake `3.28` or higher
-- wget
+- curl (to download Boost)
 - Docker (optional, for containerized deployment)
 
 ## Building the Project
 ### Using CMake
-Run the [setup.sh](./setup.sh) script.
+Run the [build.sh](./build.sh) script. On the first run it downloads and builds Boost into `boost/`; it then builds a Debug binary and starts the server on port 8080. [clean.sh](./clean.sh) removes the build output.
 
 ### Using Docker
 1. Build the Docker image:
@@ -47,11 +48,24 @@ Run the [setup.sh](./setup.sh) script.
         ```sh
         docker run -p 8080:8080 -d rest_api
         ```
+3. [Dockerfile.Debug](./Dockerfile.Debug) builds the same server as a single-stage image that keeps the compiler toolchain installed, which is handy for poking around inside the container:
+    ```sh
+    docker build -f Dockerfile.Debug -t rest_api:debug .
+    ```
+
+## API Endpoints
+| Method | Path | Response |
+|---|---|---|
+| GET | `/` | Text compare page (`ui/compare/index.html`) |
+| GET | `/<file>` | Static file from `ui/` (html, css, js, json, images, ...); paths containing `..` are rejected with 400 |
+| GET | `/api/hello` | `{"message": "Welcome to the REST API", "status": "success"}` |
+| GET | `/status` | `API is running smoothly` (text/plain) |
+| POST | `/compare` | Word-level diff of `{"str1": "...", "str2": "..."}` as `{"result": [{"operation": "EQUAL" \| "DELETE" \| "INSERT", "str": "word"}, ...]}`. Missing fields give 400; inputs needing more than 10 million LCS cells (about 3,000 x 3,000 words) give 413. |
 
 ## Testing the API's
-Once the container is running, you can test it by sending a request:
+Once the server is running, open http://localhost:8080 for the compare page, or send a request:
 ```bash
-curl http://localhost:8080
+curl http://localhost:8080/api/hello
 ```
 
 Expected response:
@@ -64,12 +78,11 @@ Expected response:
 
 ### Quick - Testing the API's
 ```bash
-docker stop $(docker ps -qa);
-docker build -t rest_api . && docker run -p 8080:8080 rest_api;
-echo -n "\n\nGET http://localhost:8080:/api/hello\n" && curl -v http://localhost:8080/api/hello;
-echo -n "\n\nGET http://localhost:8080/status:\n" && curl -v http://localhost:8080/status;
-echo -n "\n\nGET http://localhost:8080/error:\n" && curl -v http://localhost:8080/error;
-echo -n "\n\nPOST http://localhost:8080:\n" && curl -v -X POST http://localhost:8080;
+docker build -t rest_api . && docker run --rm -d --name rest_api -p 8080:8080 rest_api
+curl http://localhost:8080/api/hello
+curl http://localhost:8080/status
+curl -X POST -H 'Content-Type: application/json' -d '{"str1": "the quick fox", "str2": "the slow fox"}' http://localhost:8080/compare
+docker stop rest_api
 ```
 
 ## Docker commands
