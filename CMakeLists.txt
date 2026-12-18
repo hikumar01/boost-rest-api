@@ -8,7 +8,7 @@ set(CMAKE_CXX_FLAGS "${CMAKE_CXX_FLAGS} -Werror")
 
 # Find Boost Libraries
 set(Boost_USE_STATIC_LIBS ON)
-find_package(Boost 1.86 CONFIG REQUIRED COMPONENTS system json)
+find_package(Boost 1.93 CONFIG REQUIRED COMPONENTS json)
 
 # Create the executable target
 add_executable(rest_api)
@@ -33,7 +33,8 @@ target_include_directories(rest_api PRIVATE
 
 # Link libraries
 target_link_libraries(rest_api PRIVATE
-    ${Boost_LIBRARIES})
+    Boost::headers
+    Boost::json)
 
 # Compile definitions
 target_compile_definitions(rest_api PRIVATE

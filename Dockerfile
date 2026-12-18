@@ -1,23 +1,23 @@
-# Stage 1: Build Boost
-FROM alpine:3.20 as boost-builder
+ARG ALPINE_VERSION=3.25
+
+# Stage 1: Build Boost (Boost.System is header-only; only Boost.JSON needs compiling)
+FROM alpine:${ALPINE_VERSION} AS boost-builder
 
 ARG APP_DIR=/app
-RUN apk add --no-cache g++ make cmake wget linux-headers
+ARG BOOST_VERSION=1.93.0
+ARG BOOST_SHA256=cf649f7bb8113fcafbe5741727e70b39101c231247d20155a180de6c8f4ddb1d
+RUN apk add --no-cache g++ make linux-headers
 
 WORKDIR ${APP_DIR}
-RUN wget -c --progress=bar:force https://archives.boost.io/release/1.86.0/source/boost_1_86_0.tar.gz \
-    && mkdir -p boost \
-    && tar -xzf boost_1_86_0.tar.gz -C boost \
-    && rm boost_1_86_0.tar.gz
-WORKDIR ${APP_DIR}/boost/boost_1_86_0
+ADD --checksum=sha256:${BOOST_SHA256} \
+    https://github.com/boostorg/boost/releases/download/boost-${BOOST_VERSION}/boost-${BOOST_VERSION}-b2-nodocs.tar.gz boost.tar.gz
+RUN tar -xzf boost.tar.gz && rm boost.tar.gz
+WORKDIR ${APP_DIR}/boost-${BOOST_VERSION}
 RUN ./bootstrap.sh && \
-    ./b2 link=static --with-system --with-json install --prefix=/usr/local && \
-    rm -rvf bin.v2 boost libs tools
-# RUN ./b2 link=static --with-system --with-json
-# RUN ./b2 link=shared --with-system --with-json install --prefix=/usr/local
+    ./b2 link=static --with-json install --prefix=/usr/local
 
 # Stage 2: Build Application
-FROM alpine:3.20 as app-builder
+FROM alpine:${ALPINE_VERSION} AS app-builder
 
 ARG APP_DIR=/app
 RUN apk add --no-cache g++ make cmake linux-headers
@@ -29,13 +29,12 @@ COPY src/ src/
 COPY ui/ ui/
 
 WORKDIR ${APP_DIR}/cmake_cache
-# RUN cmake -DBOOST_ROOT=../boost/boost_1_86_0/stage -DCMAKE_BUILD_TYPE=Release ..
 RUN cmake -DCMAKE_BUILD_TYPE=Release ..
 RUN cmake --build . --verbose
 RUN strip ${APP_DIR}/rest_api
 
 # Stage 3: Runtime
-FROM alpine:3.20
+FROM alpine:${ALPINE_VERSION}
 ARG APP_DIR=/app
 RUN apk add --no-cache libstdc++ && \
     apk cache clean

@@ -5,20 +5,20 @@ killall rest_api
 rm rest_api
 mkdir boost cmake_cache
 
-if [ ! -d boost/boost_1_86_0 ]; then
-    if [ ! -f boost_1_86_0.tar.gz ]; then
-        wget -c --progress=bar:force https://archives.boost.io/release/1.86.0/source/boost_1_86_0.tar.gz
+if [ ! -d boost/boost-1.93.0 ]; then
+    if [ ! -f boost-1.93.0-b2-nodocs.tar.gz ]; then
+        wget -c --progress=bar:force https://github.com/boostorg/boost/releases/download/boost-1.93.0/boost-1.93.0-b2-nodocs.tar.gz
     fi
 
-    tar -xzf boost_1_86_0.tar.gz -C boost
-    cd boost/boost_1_86_0
+    tar -xzf boost-1.93.0-b2-nodocs.tar.gz -C boost
+    cd boost/boost-1.93.0
     ./bootstrap.sh
-    ./b2 link=static --with-system --with-json
+    ./b2 link=static --with-json
     cd ../..
 fi
 
 cd cmake_cache
-cmake -DBOOST_ROOT=../boost/boost_1_86_0/stage -DCMAKE_BUILD_TYPE=Debug ..
+cmake -DBOOST_ROOT=../boost/boost-1.93.0/stage -DCMAKE_BUILD_TYPE=Debug ..
 cmake --build . --verbose
 # rm -rf cmake_cache/*; cd cmake_cache && cmake -DBOOST_ROOT=../boost/boost_1_86_0/stage -G Xcode .. && cd ..
 

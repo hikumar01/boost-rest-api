@@ -114,11 +114,11 @@ echo -n "\n\nPOST http://localhost:8080:\n" && curl -v -X POST http://localhost:
     ```
 
 ## Boost Library
-Boost version [1.86.0](https://archives.boost.io/release/1.86.0/source/boost_1_86_0.tar.gz) is downloaded from [Boost's official site](https://www.boost.org).
+Boost [1.93.0](https://github.com/boostorg/boost/releases/tag/boost-1.93.0) is downloaded from the official [Boost GitHub releases](https://github.com/boostorg/boost/releases) (`boost-1.93.0-b2-nodocs.tar.gz`); the Docker build verifies its SHA-256. Only Boost.JSON is compiled; Asio, Beast and System are header-only.
 
 ### Linking Directory
-- Compiler include paths: `<boost path>/boost_1_86_0`.
-- Linker library paths: `<boost path>/boost_1_86_0/stage/lib`.
+- Compiler include paths: `<boost path>/boost-1.93.0`.
+- Linker library paths: `<boost path>/boost-1.93.0/stage/lib`.
 
 ## Using the docker image
 ### Create a custom local docker image
